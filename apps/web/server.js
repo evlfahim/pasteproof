@@ -2,12 +2,12 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { createEntry, tagEntry, Repository, exportEntries, SystemClipboardWriter } from '@pasteproof/core';
+import { createEntry, tagEntry, Repository, exportEntries, SystemClipboardWriter, loadKey } from '@pasteproof/core';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 4173);
 
-const repo = new Repository(process.env.PASTEPROOF_DB ?? ':memory:');
+const repo = new Repository({ path: process.env.PASTEPROOF_DB ?? ':memory:', key: loadKey(process.env.PASTEPROOF_KEY) });
 const writer = new SystemClipboardWriter();
 
 function send(res, status, body, type = 'application/json') {

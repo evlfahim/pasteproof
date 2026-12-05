@@ -21,3 +21,9 @@ Every entry requires a non-empty `reason` (why it was copied).
 - Core: `validateReason()` / `tagEntry()` in `@pasteproof/core`; throws on blank reason.
 - CLI: `node packages/core/dist/cli.js "<content>"` prompts for the reason and prints the tagged entry JSON.
 - Web: POST `/api/tag` `{content, reason, sourceApp?}` → tagged entry (400 on blank reason); the UI form at `/` posts the same.
+
+## Encryption at rest (step 8)
+Set `PASTEPROOF_KEY` (32-byte hex or base64) to encrypt entry content/sourceApp/reason at rest with AES-256-GCM. Unset = plaintext. Generate a key: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
+## Privacy check
+`checkPrivacy()` in `@pasteproof/core` scans core source for network calls (node:http/https/net/tls/dns/dgram/http2, fetch, XMLHttpRequest, WebSocket). Core has zero network usage; the web server binds localhost only.

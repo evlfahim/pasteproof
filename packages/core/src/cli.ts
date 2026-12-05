@@ -5,6 +5,7 @@ import { createEntry } from './index.js';
 import { tagEntry } from './reason.js';
 import { assignTask } from './tasks.js';
 import { Repository } from './repository.js';
+import { loadKey } from './crypto.js';
 import { exportEntries, type ExportFormat } from './export.js';
 
 const DB_PATH = process.env.PASTEPROOF_DB ?? './pasteproof.db';
@@ -14,7 +15,7 @@ async function exportCmd(args: string[]) {
   const positional = args.filter(a => !a.startsWith('--'));
   const target = positional[0];
   if (!target) { console.error('Usage: cli.js export <entryId|taskName> [--format=json|csv|markdown]'); process.exit(1); }
-  const repo = new Repository(DB_PATH);
+  const repo = new Repository({ path: DB_PATH, key: loadKey(process.env.PASTEPROOF_KEY) });
   try {
     const entry = repo.getEntry(target);
     if (entry) { console.log(exportEntries([entry], format)); return; }

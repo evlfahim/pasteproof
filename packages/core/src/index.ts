@@ -37,3 +37,5 @@ export { createTask, validateTaskName, addTask, findTask, assignTask, type Task 
 export { Repository, type EntryFilter } from './repository.js';
 export { toJSON, toCSV, toMarkdown, exportEntries, type ExportFormat } from './export.js';
 export { SystemClipboardWriter, MemoryClipboardWriter } from './paste-back.js';
+export { generateKey, loadKey, encryptText, decryptText } from './crypto.js';
+export { checkPrivacy, type PrivacyReport } from './privacy.js';

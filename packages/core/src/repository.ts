@@ -5,6 +5,9 @@ import type { PasteEntry } from './index.js';
 import type { Task } from './tasks.js';
 import { createTask, validateTaskName } from './tasks.js';
 import { validateReason } from './reason.js';
+import { encryptText, decryptText } from './crypto.js';
+
+const ENC_PREFIX = 'enc:v1:';
 
 export interface EntryFilter {
   reason?: string;
@@ -21,20 +24,26 @@ interface EntryRow {
   timestamp: string; reason: string; task_id: string | null; pinned: number;
 }
 
-function rowToEntry(r: EntryRow): PasteEntry {
+function rowToEntry(r: EntryRow, dec: (v: string) => string): PasteEntry {
   const e: PasteEntry = {
-    id: r.id, content: r.content, kind: r.kind as PasteEntry['kind'],
-    sourceApp: r.source_app, timestamp: r.timestamp, reason: r.reason,
+    id: r.id, content: dec(r.content), kind: r.kind as PasteEntry['kind'],
+    sourceApp: dec(r.source_app), timestamp: r.timestamp, reason: dec(r.reason),
     pinned: r.pinned === 1,
   };
   if (r.task_id) e.taskId = r.task_id;
   return e;
 }
 
+export interface RepositoryOptions { path?: string; key?: Buffer }
+
 export class Repository {
   private db: InstanceType<typeof DatabaseSync>;
+  private key?: Buffer;
 
-  constructor(path = ':memory:') {
+  constructor(pathOrOptions: string | RepositoryOptions = ':memory:') {
+    const opts: RepositoryOptions = typeof pathOrOptions === 'string' ? { path: pathOrOptions } : pathOrOptions;
+    this.key = opts.key;
+    const path = opts.path ?? ':memory:';
     this.db = new DatabaseSync(path);
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS tasks (
@@ -55,6 +64,15 @@ export class Repository {
       CREATE INDEX IF NOT EXISTS idx_entries_task ON entries(task_id);
       CREATE INDEX IF NOT EXISTS idx_entries_timestamp ON entries(timestamp);
     `);
+  }
+
+  private enc(v: string): string {
+    if (!this.key || v === '') return v;
+    return ENC_PREFIX + encryptText(v, this.key);
+  }
+  private dec(v: string): string {
+    if (!this.key || !v.startsWith(ENC_PREFIX)) return v;
+    return decryptText(v.slice(ENC_PREFIX.length), this.key);
   }
 
   close() { this.db.close(); }
@@ -87,13 +105,13 @@ export class Repository {
   insertEntry(entry: PasteEntry): PasteEntry {
     this.db.prepare(`INSERT INTO entries (id, content, kind, source_app, timestamp, reason, task_id, pinned)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(entry.id, entry.content, entry.kind, entry.sourceApp, entry.timestamp, entry.reason ?? '', entry.taskId ?? null, entry.pinned ? 1 : 0);
+      .run(entry.id, this.enc(entry.content), entry.kind, this.enc(entry.sourceApp), entry.timestamp, this.enc(entry.reason ?? ''), entry.taskId ?? null, entry.pinned ? 1 : 0);
     return entry;
   }
 
   getEntry(id: string): PasteEntry | undefined {
     const row = this.db.prepare('SELECT * FROM entries WHERE id = ?').get(id) as EntryRow | undefined;
-    return row ? rowToEntry(row) : undefined;
+    return row ? rowToEntry(row, this.dec.bind(this)) : undefined;
   }
 
   listEntries(filter: EntryFilter = {}): PasteEntry[] {
@@ -106,9 +124,23 @@ export class Repository {
     if (filter.until) { clauses.push('timestamp <= ?'); params.push(filter.until); }
     if (filter.pinned !== undefined) { clauses.push('pinned = ?'); params.push(filter.pinned ? 1 : 0); }
     if (filter.search) { clauses.push('content LIKE ?'); params.push(`%${filter.search}%`); }
+    if (this.key) {
+      // filter in memory after decrypt (encrypted values aren't LIKE-able)
+      const rows = this.db.prepare('SELECT * FROM entries ORDER BY pinned DESC, timestamp DESC').all() as unknown as EntryRow[];
+      const dec = this.dec.bind(this);
+      let entries = rows.map(r => rowToEntry(r, dec));
+      if (filter.reason) entries = entries.filter(e => e.reason.toLowerCase().includes(filter.reason!.toLowerCase()));
+      if (filter.taskId) entries = entries.filter(e => e.taskId === filter.taskId);
+      if (filter.app) entries = entries.filter(e => e.sourceApp.toLowerCase().includes(filter.app!.toLowerCase()));
+      if (filter.since) entries = entries.filter(e => e.timestamp >= filter.since!);
+      if (filter.until) entries = entries.filter(e => e.timestamp <= filter.until!);
+      if (filter.pinned !== undefined) entries = entries.filter(e => e.pinned === filter.pinned);
+      if (filter.search) entries = entries.filter(e => e.content.toLowerCase().includes(filter.search!.toLowerCase()));
+      return entries;
+    }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = this.db.prepare(`SELECT * FROM entries ${where} ORDER BY pinned DESC, timestamp DESC`).all(...params) as unknown as EntryRow[];
-    return rows.map(rowToEntry);
+    return rows.map(r => rowToEntry(r, this.dec.bind(this)));
   }
 
   updateEntry(id: string, patch: Partial<Pick<PasteEntry, 'reason' | 'taskId' | 'pinned' | 'content'>>): PasteEntry {
@@ -127,7 +159,7 @@ export class Repository {
       }
     }
     this.db.prepare('UPDATE entries SET content=?, reason=?, task_id=?, pinned=? WHERE id=?')
-      .run(next.content, next.reason, next.taskId ?? null, next.pinned ? 1 : 0, id);
+      .run(this.enc(next.content), this.enc(next.reason), next.taskId ?? null, next.pinned ? 1 : 0, id);
     return this.getEntry(id)!;
   }
 

@@ -3,6 +3,7 @@ import * as readline from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { createEntry } from './index.js';
 import { tagEntry } from './reason.js';
+import { assignTask } from './tasks.js';
 
 async function main() {
   const content = process.argv.slice(2).join(' ').trim();
@@ -15,7 +16,13 @@ async function main() {
     stdout.write('Why was this copied? ');
     for await (const line of rl) {
       try {
-        const entry = tagEntry(createEntry({ content, sourceApp: 'cli', reason: '' }), line);
+        let entry = tagEntry(createEntry({ content, sourceApp: 'cli', reason: '' }), line);
+        stdout.write('Task (optional, blank to skip): ');
+        for await (const tline of rl) {
+          const tid = tline.trim();
+          if (tid) entry = assignTask(entry, tid);
+          break;
+        }
         console.log(JSON.stringify(entry, null, 2));
         return;
       } catch (err) {

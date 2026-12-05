@@ -4,6 +4,9 @@
 <form id="tag-form">
   <label>Content<textarea id="content" required rows="3"></textarea></label>
   <label>Why was this copied?<input id="reason" required placeholder="e.g. fix-login-bug: error message from log"></label>
+  <label>Task<input id="task" list="task-list" placeholder="task id or name (optional)"><datalist id="task-list"></datalist></label>
+  <label>New task<input id="new-task" placeholder="add a new task, e.g. fix-login-bug"></label>
+  <button type="button" id="add-task">Add task</button>
   <button type="submit">Tag entry</button>
 </form>
 <pre id="result"></pre>

@@ -100,3 +100,60 @@ $('entries').addEventListener('click', async e => {
 
 fetch('/api/health').then(r => r.json()).then(d => { $('status').textContent = `Core healthy: ${d.app}`; }).catch(() => { $('status').textContent = 'Core unreachable'; });
 refreshTasks(); loadEntries();
+
+// ---- quick capture modal (keyboard-first) ----
+const modal = $('quick-modal');
+function openQuick() {
+  $('quick-content').value = '';
+  $('quick-reason').value = '';
+  $('quick-task').value = '';
+  $('quick-status').textContent = '';
+  modal.classList.remove('hidden');
+  // try to read clipboard via navigator.clipboard (may be denied)
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText().then(t => { $('quick-content').value = t; }).catch(() => { $('quick-content').value = ''; });
+  }
+  setTimeout(() => $('quick-reason').focus(), 50);
+}
+function closeQuick() { modal.classList.add('hidden'); }
+$('quick-btn').addEventListener('click', openQuick);
+$('quick-cancel').addEventListener('click', closeQuick);
+modal.addEventListener('click', e => { if (e.target === modal) closeQuick(); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openQuick(); }
+  else if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeQuick();
+  else if (e.key === 'Enter' && !modal.classList.contains('hidden') && e.target.id === 'quick-reason') { e.preventDefault(); $('quick-save').click(); }
+});
+$('quick-save').addEventListener('click', async () => {
+  $('quick-status').textContent = '';
+  try {
+    const content = $('quick-content').value.trim();
+    if (!content) throw new Error('Clipboard content is empty — paste it into the box first');
+    await api('/api/entries', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ content, reason: $('quick-reason').value, taskId: $('quick-task').value || undefined, sourceApp: 'web-quick' }) });
+    closeQuick();
+    await loadEntries();
+  } catch (err) { $('quick-status').textContent = `Error: ${err.message}`; }
+});
+
+// ---- keyboard-first review flow ----
+let reviewIndex = -1;
+function reviewList() { return [...document.querySelectorAll('#entries .entry')]; }
+function setReview(i) {
+  const list = reviewList();
+  list.forEach((el, idx) => el.classList.toggle('review', idx === i));
+  reviewIndex = i;
+  if (list[i]) list[i].scrollIntoView({ block: 'nearest' });
+}
+document.addEventListener('keydown', e => {
+  if (!modal.classList.contains('hidden')) return;
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  const list = reviewList();
+  if (!list.length) return;
+  if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); setReview(Math.min(list.length - 1, reviewIndex + 1)); }
+  else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); setReview(Math.max(0, reviewIndex - 1)); }
+  else if (e.key === 'Enter' && reviewIndex >= 0) { e.preventDefault(); list[reviewIndex].querySelector('[data-act="paste"]').click(); }
+  else if (e.key.toLowerCase() === 'p' && reviewIndex >= 0) { e.preventDefault(); list[reviewIndex].querySelector('[data-act="pin"]').click(); }
+  else if (e.key === 'Escape') { setReview(-1); }
+});

@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PasteProof</title>
 <link rel="stylesheet" href="style.css"></head><body>
 <main>
-  <header><h1>PasteProof</h1><p class="tagline">Local-first clipboard proof. Every snippet linked to source app, timestamp and why it was copied.</p></header>
+  <header><h1>PasteProof</h1><button id="quick-btn" class="quick" title="Quick capture (Ctrl/Cmd+K)">⚡ Quick capture</button><p class="tagline">Local-first clipboard proof. Every snippet linked to source app, timestamp and why it was copied.</p></header>
 
   <section class="card">
     <h2>New entry</h2>
@@ -38,6 +38,20 @@
     <div id="entries" class="entries"></div>
   </section>
 
-  <footer><p id="status">Checking local core…</p></footer>
+  <div id="quick-modal" class="modal hidden">
+  <div class="modal-box">
+    <h2>Quick capture</h2>
+    <p class="hint">Clipboard content will be captured. Enter a reason to save.</p>
+    <textarea id="quick-content" rows="4" readonly></textarea>
+    <label>Why was this copied?<input id="quick-reason" placeholder="required"></label>
+    <label>Task (optional)<input id="quick-task" list="task-list"></label>
+    <div class="row">
+      <button id="quick-save">Save entry</button>
+      <button id="quick-cancel" class="ghost">Cancel</button>
+    </div>
+    <p id="quick-status" class="status"></p>
+  </div>
+</div>
+<footer><p id="status">Checking local core…</p></footer>
 </main>
 <script src="app.js"></script></body></html>

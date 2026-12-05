@@ -39,3 +39,4 @@ export { toJSON, toCSV, toMarkdown, exportEntries, type ExportFormat } from './e
 export { SystemClipboardWriter, MemoryClipboardWriter } from './paste-back.js';
 export { generateKey, loadKey, encryptText, decryptText } from './crypto.js';
 export { checkPrivacy, type PrivacyReport } from './privacy.js';
+export { quickCapture, type QuickCaptureOptions } from './quick-capture.js';

@@ -27,3 +27,8 @@ Set `PASTEPROOF_KEY` (32-byte hex or base64) to encrypt entry content/sourceApp/
 
 ## Privacy check
 `checkPrivacy()` in `@pasteproof/core` scans core source for network calls (node:http/https/net/tls/dns/dgram/http2, fetch, XMLHttpRequest, WebSocket). Core has zero network usage; the web server binds localhost only.
+
+## Keyboard-first quick capture & review
+- CLI: `node dist/cli.js quick` — reads the system clipboard, prompts for a reason, prints the tagged entry.
+- Web UI: press **Ctrl/Cmd+K** (or click ⚡ Quick capture) to open the quick-capture modal; clipboard content is read via the browser clipboard API, reason is required, optional task linkage, Enter saves.
+- Review flow: with focus on the entries list, `j`/`k` (or arrows) move a highlight, `Enter` pastes the highlighted entry, `p` pins/unpins, `Esc` clears the highlight.

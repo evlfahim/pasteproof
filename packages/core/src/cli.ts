@@ -7,6 +7,8 @@ import { assignTask } from './tasks.js';
 import { Repository } from './repository.js';
 import { loadKey } from './crypto.js';
 import { exportEntries, type ExportFormat } from './export.js';
+import { quickCapture } from './quick-capture.js';
+import { SystemClipboardReader } from './capture/clipboard.js';
 
 const DB_PATH = process.env.PASTEPROOF_DB ?? './pasteproof.db';
 
@@ -26,12 +28,26 @@ async function exportCmd(args: string[]) {
   } finally { repo.close(); }
 }
 
+async function quickCmd() {
+  const rl = readline.createInterface({ input: stdin, output: stdout });
+  try {
+    const entry = await quickCapture({
+      reader: new SystemClipboardReader(),
+      prompt: q => rl.question(q),
+      sourceApp: 'cli-quick',
+    });
+    if (!entry) { console.error('Clipboard is empty.'); process.exit(1); }
+    console.log(JSON.stringify(entry, null, 2));
+  } finally { rl.close(); }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args[0] === 'export') return exportCmd(args.slice(1));
+  if (args[0] === 'quick') return quickCmd();
   const content = args.join(' ').trim();
   if (!content) {
-    console.error('Usage: cli.js <content> | cli.js export <entryId|taskName> [--format=json|csv|markdown]');
+    console.error('Usage: cli.js <content> | cli.js quick | cli.js export <entryId|taskName> [--format=json|csv|markdown]');
     process.exit(1);
   }
   const rl = readline.createInterface({ input: stdin, output: stdout });

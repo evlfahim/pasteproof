@@ -34,3 +34,4 @@ export { normalizeContent, isDuplicate } from './capture/normalize.js';
 export { detectSourceApp } from './capture/source-app.js';
 export { validateReason, tagEntry } from './reason.js';
 export { createTask, validateTaskName, addTask, findTask, assignTask, type Task } from './tasks.js';
+export { Repository, type EntryFilter } from './repository.js';

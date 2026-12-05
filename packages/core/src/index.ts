@@ -27,3 +27,8 @@ export function createEntry(partial: Omit<PasteEntry, 'id' | 'timestamp' | 'pinn
     ...partial,
   };
 }
+
+export { ClipboardCapture } from './capture/capture.js';
+export { SystemClipboardReader, MemoryClipboardReader, type ClipboardReader } from './capture/clipboard.js';
+export { normalizeContent, isDuplicate } from './capture/normalize.js';
+export { detectSourceApp } from './capture/source-app.js';

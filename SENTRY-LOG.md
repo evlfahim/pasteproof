@@ -1,0 +1,1 @@
+- 2026-12-05 07:59 Step 1 done: Scaffolded npm workspace: packages/core (TypeScript, entry model + classifyContent + createEntry, vitest smoke test, 5/5 passing) and apps/web (localhost Node server serving index.html + /api/health, verified via curl). Build and tests pass; committed.

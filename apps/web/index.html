@@ -1,5 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>PasteProof</title>
 <link rel="stylesheet" href="style.css"></head><body>
 <main><h1>PasteProof</h1><p>Local-first clipboard proof. Every snippet linked to source app, timestamp and why it was copied.</p>
+<form id="tag-form">
+  <label>Content<textarea id="content" required rows="3"></textarea></label>
+  <label>Why was this copied?<input id="reason" required placeholder="e.g. fix-login-bug: error message from log"></label>
+  <button type="submit">Tag entry</button>
+</form>
+<pre id="result"></pre>
 <p id="status">Checking local core…</p></main>
 <script src="app.js"></script></body></html>

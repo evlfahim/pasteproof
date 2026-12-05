@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createEntry, tagEntry } from '@pasteproof/core';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -12,6 +13,20 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, app: 'pasteproof' }));
+      return;
+    }
+    if (url.pathname === '/api/tag' && req.method === 'POST') {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      const { content, reason, sourceApp } = JSON.parse(body || '{}');
+      try {
+        const entry = tagEntry(createEntry({ content: String(content ?? ''), sourceApp: String(sourceApp ?? 'web'), reason: '' }), String(reason ?? ''));
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(entry));
+      } catch (err) {
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
       return;
     }
     const file = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');

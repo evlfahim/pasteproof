@@ -32,3 +32,4 @@ export { ClipboardCapture } from './capture/capture.js';
 export { SystemClipboardReader, MemoryClipboardReader, type ClipboardReader } from './capture/clipboard.js';
 export { normalizeContent, isDuplicate } from './capture/normalize.js';
 export { detectSourceApp } from './capture/source-app.js';
+export { validateReason, tagEntry } from './reason.js';

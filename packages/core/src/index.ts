@@ -1,0 +1,29 @@
+export const CORE_VERSION = '0.1.0';
+
+export interface PasteEntry {
+  id: string;
+  content: string;
+  kind: 'text' | 'url' | 'code';
+  sourceApp: string;
+  timestamp: string;
+  reason: string;
+  taskId?: string;
+  pinned: boolean;
+}
+
+export function classifyContent(content: string): PasteEntry['kind'] {
+  const trimmed = content.trim();
+  if (/^https?:\/\/\S+$/i.test(trimmed)) return 'url';
+  if (/[{};]|\n/.test(trimmed)) return 'code';
+  return 'text';
+}
+
+export function createEntry(partial: Omit<PasteEntry, 'id' | 'timestamp' | 'pinned' | 'kind'> & { id?: string; timestamp?: string }): PasteEntry {
+  return {
+    id: partial.id ?? crypto.randomUUID(),
+    timestamp: partial.timestamp ?? new Date().toISOString(),
+    pinned: false,
+    kind: classifyContent(partial.content),
+    ...partial,
+  };
+}

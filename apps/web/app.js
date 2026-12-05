@@ -1,0 +1,1 @@
+fetch('/api/health').then(r=>r.json()).then(d=>{document.getElementById('status').textContent=`Core healthy: ${d.app}`;}).catch(()=>{document.getElementById('status').textContent='Core unreachable';});

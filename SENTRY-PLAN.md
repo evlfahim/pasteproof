@@ -37,7 +37,7 @@ Core logic (capture, storage, metadata, export) lives in a framework-free TypeSc
 - [x] 8. Add optional AES-256-GCM encryption at rest and a privacy check (no network calls)
 - [x] 9. Add keyboard-first quick-capture hotkey and review flow
 - [x] 10. Write README: how to run locally, how to export, and how to wrap core as a browser extension (thin side panel over localhost core)
-- [ ] 11. Make CLI tag/quick commands call Repository.insertEntry and persist to PASTEPROOF_DB (default ./pasteproof.db)
+- [x] 11. Make CLI tag/quick commands call Repository.insertEntry and persist to PASTEPROOF_DB (default ./pasteproof.db)
 - [ ] 12. Resolve task names to task ids in the CLI tag flow and add a task-creation path
 - [ ] 13. Fix static file serving path traversal in apps/web/server.js (resolve and verify path stays under root)
 - [ ] 14. Make web default DB path consistent with CLI (or document/persist a file-backed default) and give a clear 'no clipboard tool' message in quick mode

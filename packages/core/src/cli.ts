@@ -29,14 +29,19 @@ async function exportCmd(args: string[]) {
 }
 
 async function quickCmd() {
+  const reader = new SystemClipboardReader();
+  const content = await reader.read();
+  if (!content || !content.trim()) { console.error('Clipboard is empty.'); process.exit(1); }
   const rl = readline.createInterface({ input: stdin, output: stdout });
   try {
     const entry = await quickCapture({
-      reader: new SystemClipboardReader(),
+      reader: { read: async () => content },
       prompt: q => rl.question(q),
       sourceApp: 'cli-quick',
     });
     if (!entry) { console.error('Clipboard is empty.'); process.exit(1); }
+    const repo = new Repository({ path: DB_PATH, key: loadKey(process.env.PASTEPROOF_KEY) });
+    try { repo.insertEntry(entry); } finally { repo.close(); }
     console.log(JSON.stringify(entry, null, 2));
   } finally { rl.close(); }
 }
@@ -62,6 +67,8 @@ async function main() {
           if (tid) entry = assignTask(entry, tid);
           break;
         }
+        const repo = new Repository({ path: DB_PATH, key: loadKey(process.env.PASTEPROOF_KEY) });
+        try { repo.insertEntry(entry); } finally { repo.close(); }
         console.log(JSON.stringify(entry, null, 2));
         return;
       } catch (err) {

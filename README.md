@@ -25,6 +25,8 @@ CLI (after build):
 node packages/core/dist/cli.js "<content>"     # tag a snippet (prompts for reason + optional task)
 node packages/core/dist/cli.js quick            # read system clipboard, prompt for reason
 node packages/core/dist/cli.js export <entryId|taskName> [--format=json|csv|markdown]
+node packages/core/dist/cli.js task list
+node packages/core/dist/cli.js task add <name>
 ```
 
 Environment variables:
@@ -33,7 +35,7 @@ Environment variables:
 - `PORT` — web server port (default 4173)
 
 ## How to export
-- **CLI**: `node packages/core/dist/cli.js export <entryId|taskName> --format=markdown` (json/csv/markdown).
+- **CLI**: `node packages/core/dist/cli.js export <entryId|taskName> --format=markdown` (json/csv/markdown). Task names are resolved to ids automatically; unknown task names prompt to create (or are auto-created when stdin is piped).
 - **Web UI**: per-entry or per-task export button downloads a file; or `GET /api/export?id=<entryId>&format=markdown` / `GET /api/export?task=<taskName>&format=csv`.
 - **Core**: `exportEntries(entries, format, task?)` from `@pasteproof/core`.
 

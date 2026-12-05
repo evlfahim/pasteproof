@@ -35,5 +35,5 @@ Core logic (capture, storage, metadata, export) lives in a framework-free TypeSc
 - [x] 6. Implement one-click paste-back and export (JSON/Markdown/CSV) per entry and per task
 - [x] 7. Build localhost web UI: search/filter by reason/task/app/date, pin, one-click paste and export
 - [x] 8. Add optional AES-256-GCM encryption at rest and a privacy check (no network calls)
-- [ ] 9. Add keyboard-first quick-capture hotkey and review flow
+- [x] 9. Add keyboard-first quick-capture hotkey and review flow
 - [ ] 10. Write README: how to run locally, how to export, and how to wrap core as a browser extension (thin side panel over localhost core)

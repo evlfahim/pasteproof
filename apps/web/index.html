@@ -1,14 +1,43 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PasteProof</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PasteProof</title>
 <link rel="stylesheet" href="style.css"></head><body>
-<main><h1>PasteProof</h1><p>Local-first clipboard proof. Every snippet linked to source app, timestamp and why it was copied.</p>
-<form id="tag-form">
-  <label>Content<textarea id="content" required rows="3"></textarea></label>
-  <label>Why was this copied?<input id="reason" required placeholder="e.g. fix-login-bug: error message from log"></label>
-  <label>Task<input id="task" list="task-list" placeholder="task id or name (optional)"><datalist id="task-list"></datalist></label>
-  <label>New task<input id="new-task" placeholder="add a new task, e.g. fix-login-bug"></label>
-  <button type="button" id="add-task">Add task</button>
-  <button type="submit">Tag entry</button>
-</form>
-<pre id="result"></pre>
-<p id="status">Checking local core…</p></main>
+<main>
+  <header><h1>PasteProof</h1><p class="tagline">Local-first clipboard proof. Every snippet linked to source app, timestamp and why it was copied.</p></header>
+
+  <section class="card">
+    <h2>New entry</h2>
+    <form id="tag-form">
+      <label>Content<textarea id="content" required rows="3"></textarea></label>
+      <label>Why was this copied?<input id="reason" required placeholder="e.g. fix-login-bug: error message from log"></label>
+      <label>Task<input id="task" list="task-list" placeholder="task id or name (optional)"><datalist id="task-list"></datalist></label>
+      <div class="row">
+        <input id="new-task" placeholder="add a new task, e.g. fix-login-bug">
+        <button type="button" id="add-task">Add task</button>
+        <button type="submit">Tag entry</button>
+      </div>
+    </form>
+    <p id="form-status" class="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>Search &amp; filter</h2>
+    <form id="filter-form" class="filters">
+      <input id="f-search" placeholder="search content…">
+      <input id="f-reason" placeholder="reason…">
+      <input id="f-app" placeholder="app…">
+      <input id="f-task" placeholder="task…" list="task-list">
+      <input id="f-since" type="date" title="from">
+      <input id="f-until" type="date" title="to">
+      <label class="check"><input id="f-pinned" type="checkbox"> pinned only</label>
+      <button type="submit">Apply</button>
+      <button type="button" id="f-clear">Clear</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Entries <span id="count" class="count"></span></h2>
+    <div id="entries" class="entries"></div>
+  </section>
+
+  <footer><p id="status">Checking local core…</p></footer>
+</main>
 <script src="app.js"></script></body></html>

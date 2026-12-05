@@ -1,12 +1,102 @@
-fetch('/api/health').then(r=>r.json()).then(d=>{document.getElementById('status').textContent=`Core healthy: ${d.app}`;}).catch(()=>{document.getElementById('status').textContent='Core unreachable';});
-async function refreshTasks(){const r=await fetch('/api/tasks');const list=await r.json();const dl=document.getElementById('task-list');dl.innerHTML=list.map(t=>`<option value="${t.name}">`).join('');}
-refreshTasks();
-document.getElementById('add-task').addEventListener('click',async()=>{const inp=document.getElementById('new-task');const res=await fetch('/api/tasks',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:inp.value})});const d=await res.json();if(res.ok){inp.value='';document.getElementById('task').value=d.name;refreshTasks();}else{alert(d.error);}});
-const form=document.getElementById('tag-form');
-form.addEventListener('submit',async e=>{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const text = await res.text();
+  let data; try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+  return data;
+}
+
+async function refreshTasks() {
+  const list = await api('/api/tasks');
+  $('task-list').innerHTML = list.map(t => `<option value="${esc(t.name)}">`).join('');
+}
+
+function filters() {
+  const q = new URLSearchParams();
+  const s = $('f-search').value.trim(); if (s) q.set('search', s);
+  const r = $('f-reason').value.trim(); if (r) q.set('reason', r);
+  const a = $('f-app').value.trim(); if (a) q.set('app', a);
+  const t = $('f-task').value.trim(); if (t) q.set('task', t);
+  const since = $('f-since').value; if (since) q.set('since', since + 'T00:00:00.000Z');
+  const until = $('f-until').value; if (until) q.set('until', until + 'T23:59:59.999Z');
+  if ($('f-pinned').checked) q.set('pinned', 'true');
+  return q.toString();
+}
+
+async function loadEntries() {
+  const q = filters();
+  const list = await api('/api/entries' + (q ? '?' + q : ''));
+  $('count').textContent = `(${list.length})`;
+  $('entries').innerHTML = list.length ? list.map(e => `
+    <article class="entry ${e.pinned ? 'pinned' : ''}" data-id="${esc(e.id)}">
+      <div class="entry-head">
+        <span class="kind">${esc(e.kind)}</span>
+        <span class="app">${esc(e.sourceApp)}</span>
+        <time>${esc(e.timestamp)}</time>
+        ${e.taskId ? `<span class="task">${esc(e.taskId)}</span>` : ''}
+      </div>
+      <pre class="content">${esc(e.content)}</pre>
+      <div class="reason"><strong>Why:</strong> ${esc(e.reason)}</div>
+      <div class="actions">
+        <button data-act="pin">${e.pinned ? 'Unpin' : 'Pin'}</button>
+        <button data-act="paste">Paste</button>
+        <button data-act="export">Export</button>
+        <button data-act="delete" class="danger">Delete</button>
+      </div>
+    </article>`).join('') : '<p class="empty">No entries match.</p>';
+}
+
+$('tag-form').addEventListener('submit', async e => {
   e.preventDefault();
-  const out=document.getElementById('result');
-  const res=await fetch('/api/tag',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({content:document.getElementById('content').value,reason:document.getElementById('reason').value,taskId:document.getElementById('task').value||undefined})});
-  const data=await res.json();
-  out.textContent=res.ok?JSON.stringify(data,null,2):`Error: ${data.error}`;
+  $('form-status').textContent = '';
+  try {
+    await api('/api/entries', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ content: $('content').value, reason: $('reason').value, taskId: $('task').value || undefined }) });
+    $('content').value = ''; $('reason').value = ''; $('task').value = '';
+    $('form-status').textContent = 'Entry saved.';
+    await loadEntries();
+  } catch (err) { $('form-status').textContent = `Error: ${err.message}`; }
 });
+
+$('add-task').addEventListener('click', async () => {
+  try {
+    const d = await api('/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('new-task').value }) });
+    $('new-task').value = ''; $('task').value = d.name;
+    await refreshTasks();
+  } catch (err) { alert(err.message); }
+});
+
+$('filter-form').addEventListener('submit', e => { e.preventDefault(); loadEntries(); });
+$('f-clear').addEventListener('click', () => { $('filter-form').reset(); loadEntries(); });
+
+$('entries').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const id = btn.closest('.entry').dataset.id;
+  const act = btn.dataset.act;
+  try {
+    if (act === 'pin') {
+      const list = await api('/api/entries'); const cur = list.find(x => x.id === id);
+      await api(`/api/entries/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pinned: !cur.pinned }) });
+      await loadEntries();
+    } else if (act === 'paste') {
+      const d = await api('/api/paste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+      btn.textContent = d.ok ? 'Copied ✓' : 'No clipboard tool';
+      setTimeout(() => { btn.textContent = 'Paste'; }, 1500);
+    } else if (act === 'export') {
+      const fmt = prompt('Export format (json/csv/markdown):', 'markdown') || 'markdown';
+      const text = await api(`/api/export?id=${encodeURIComponent(id)}&format=${encodeURIComponent(fmt)}`);
+      const blob = new Blob([text], { type: 'text/plain' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `pasteproof-${id.slice(0,8)}.${fmt === 'markdown' ? 'md' : fmt}`; a.click();
+    } else if (act === 'delete') {
+      if (!confirm('Delete this entry?')) return;
+      await api(`/api/entries/${id}`, { method: 'DELETE' });
+      await loadEntries();
+    }
+  } catch (err) { alert(err.message); }
+});
+
+fetch('/api/health').then(r => r.json()).then(d => { $('status').textContent = `Core healthy: ${d.app}`; }).catch(() => { $('status').textContent = 'Core unreachable'; });
+refreshTasks(); loadEntries();

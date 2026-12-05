@@ -2,12 +2,14 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { createEntry, tagEntry, addTask, assignTask, findTask } from '@pasteproof/core';
+import { createEntry, tagEntry, addTask, assignTask, findTask, exportEntries, Repository, SystemClipboardWriter } from '@pasteproof/core';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 4173);
 
 const tasks = [];
+const repo = new Repository(process.env.PASTEPROOF_DB ?? ':memory:');
+const writer = new SystemClipboardWriter();
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', `http://localhost:${port}`);
@@ -45,6 +47,48 @@ const server = http.createServer(async (req, res) => {
         if (taskId) { const t = findTask(tasks, String(taskId)); entry = assignTask(entry, t ? t.id : String(taskId)); }
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(entry));
+      } catch (err) {
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+      return;
+    }
+    if (url.pathname === '/api/export' && req.method === 'GET') {
+      const format = url.searchParams.get('format') ?? 'json';
+      const id = url.searchParams.get('id');
+      const task = url.searchParams.get('task');
+      try {
+        if (id) {
+          const e = repo.getEntry(id);
+          if (!e) { res.writeHead(404); res.end('not found'); return; }
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(exportEntries([e], format));
+          return;
+        }
+        if (task) {
+          const t = repo.getTask(task);
+          if (!t) { res.writeHead(404); res.end('not found'); return; }
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(exportEntries(repo.listEntries({ taskId: t.id }), format, t));
+          return;
+        }
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'id or task required' }));
+        return;
+      } catch (err) {
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+        return;
+      }
+    }
+    if (url.pathname === '/api/paste' && req.method === 'POST') {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      try {
+        const { content } = JSON.parse(body || '{}');
+        const ok = await writer.write(String(content ?? ''));
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ ok }));
       } catch (err) {
         res.writeHead(400, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: err.message }));

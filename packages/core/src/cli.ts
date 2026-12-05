@@ -4,11 +4,33 @@ import { stdin, stdout } from 'node:process';
 import { createEntry } from './index.js';
 import { tagEntry } from './reason.js';
 import { assignTask } from './tasks.js';
+import { Repository } from './repository.js';
+import { exportEntries, type ExportFormat } from './export.js';
+
+const DB_PATH = process.env.PASTEPROOF_DB ?? './pasteproof.db';
+
+async function exportCmd(args: string[]) {
+  const format = (args.find(a => a.startsWith('--format='))?.split('=')[1] ?? 'json') as ExportFormat;
+  const positional = args.filter(a => !a.startsWith('--'));
+  const target = positional[0];
+  if (!target) { console.error('Usage: cli.js export <entryId|taskName> [--format=json|csv|markdown]'); process.exit(1); }
+  const repo = new Repository(DB_PATH);
+  try {
+    const entry = repo.getEntry(target);
+    if (entry) { console.log(exportEntries([entry], format)); return; }
+    const task = repo.getTask(target);
+    if (task) { console.log(exportEntries(repo.listEntries({ taskId: task.id }), format, task)); return; }
+    console.error(`No entry or task found for "${target}"`);
+    process.exit(1);
+  } finally { repo.close(); }
+}
 
 async function main() {
-  const content = process.argv.slice(2).join(' ').trim();
+  const args = process.argv.slice(2);
+  if (args[0] === 'export') return exportCmd(args.slice(1));
+  const content = args.join(' ').trim();
   if (!content) {
-    console.error('Usage: cli.js <content>  (prompts for the reason)');
+    console.error('Usage: cli.js <content> | cli.js export <entryId|taskName> [--format=json|csv|markdown]');
     process.exit(1);
   }
   const rl = readline.createInterface({ input: stdin, output: stdout });

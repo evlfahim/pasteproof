@@ -29,7 +29,7 @@ Core logic (capture, storage, metadata, export) lives in a framework-free TypeSc
 ## Steps
 - [x] 1. Scaffold pnpm/npm workspace with packages/core (TS) and apps/web (local UI); add vitest and a smoke test
 - [x] 2. Implement clipboard capture module: poll/watch system clipboard, normalize text/URL/code, store entries with timestamp and source app
-- [ ] 3. Add reason field: CLI prompt or web form to tag each entry with why it was copied; enforce non-empty reason
+- [x] 3. Add reason field: CLI prompt or web form to tag each entry with why it was copied; enforce non-empty reason
 - [ ] 4. Add task linkage: local task list (name, id) and per-entry task assignment
 - [ ] 5. Build SQLite schema (entries, tasks) and repository layer with tests
 - [ ] 6. Implement one-click paste-back and export (JSON/Markdown/CSV) per entry and per task

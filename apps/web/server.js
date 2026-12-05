@@ -104,7 +104,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     const file = p === '/' ? 'index.html' : p.replace(/^\/+/, '');
-    const body = await readFile(path.join(root, file));
+    const resolved = path.resolve(root, file);
+    if (!resolved.startsWith(root + path.sep) && resolved !== root) {
+      res.writeHead(403); res.end('forbidden'); return;
+    }
+    const body = await readFile(resolved);
     const ext = path.extname(file);
     const type = ext === '.html' ? 'text/html' : ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : 'application/octet-stream';
     res.writeHead(200, { 'content-type': type });

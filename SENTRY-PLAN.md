@@ -27,7 +27,7 @@ TypeScript/Node (CLI + local web UI served on localhost), SQLite for storage, pl
 Core logic (capture, storage, metadata, export) lives in a framework-free TypeScript package (packages/core) with a CLI and a localhost web UI; the browser extension later wraps the same core via a thin side panel/popup that talks to the local server over localhost HTTP.
 
 ## Steps
-- [ ] 1. Scaffold pnpm/npm workspace with packages/core (TS) and apps/web (local UI); add vitest and a smoke test
+- [x] 1. Scaffold pnpm/npm workspace with packages/core (TS) and apps/web (local UI); add vitest and a smoke test
 - [ ] 2. Implement clipboard capture module: poll/watch system clipboard, normalize text/URL/code, store entries with timestamp and source app
 - [ ] 3. Add reason field: CLI prompt or web form to tag each entry with why it was copied; enforce non-empty reason
 - [ ] 4. Add task linkage: local task list (name, id) and per-entry task assignment

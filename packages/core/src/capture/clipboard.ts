@@ -11,6 +11,20 @@ export interface ClipboardReader {
 export class SystemClipboardReader implements ClipboardReader {
   constructor(private readonly tools: string[] = ['pbpaste', 'wl-paste', 'xclip', 'xsel']) {}
 
+  /** Returns true if any supported clipboard tool is installed and runs. */
+  async isAvailable(): Promise<boolean> {
+    for (const tool of this.tools) {
+      try {
+        const args = tool === 'xclip' ? ['-selection', 'clipboard', '-t', 'text/plain', '-o']
+          : tool === 'xsel' ? ['--clipboard', '--output']
+          : [];
+        await execFileAsync(tool, args, { timeout: 3000, maxBuffer: 5 * 1024 * 1024 });
+        return true;
+      } catch { /* try next */ }
+    }
+    return false;
+  }
+
   async read(): Promise<string | null> {
     for (const tool of this.tools) {
       try {

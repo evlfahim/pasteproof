@@ -7,7 +7,8 @@ import { createEntry, tagEntry, Repository, exportEntries, SystemClipboardWriter
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 4173);
 
-const repo = new Repository({ path: process.env.PASTEPROOF_DB ?? ':memory:', key: loadKey(process.env.PASTEPROOF_KEY) });
+const defaultDb = path.resolve(root, '..', '..', 'pasteproof.db');
+const repo = new Repository({ path: process.env.PASTEPROOF_DB ?? defaultDb, key: loadKey(process.env.PASTEPROOF_KEY) });
 const writer = new SystemClipboardWriter();
 
 function send(res, status, body, type = 'application/json') {

@@ -70,8 +70,12 @@ async function taskCmd(args: string[]) {
 
 async function quickCmd() {
   const reader = new SystemClipboardReader();
+  if (!(await reader.isAvailable())) {
+    console.error('No clipboard tool found. Install one of: pbpaste (macOS), wl-paste (Wayland), xclip or xsel (X11).');
+    process.exit(1);
+  }
   const content = await reader.read();
-  if (!content || !content.trim()) { console.error('Clipboard is empty or no clipboard tool is available (install xclip/xsel/pbcopy).'); process.exit(1); }
+  if (!content || !content.trim()) { console.error('Clipboard is empty.'); process.exit(1); }
   const rl = readline.createInterface({ input: stdin, output: stdout });
   try {
     const entry = await quickCapture({

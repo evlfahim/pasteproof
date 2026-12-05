@@ -30,7 +30,7 @@ node packages/core/dist/cli.js task add <name>
 ```
 
 Environment variables:
-- `PASTEPROOF_DB` — SQLite path (CLI default `./pasteproof.db`; web default `:memory:`)
+- `PASTEPROOF_DB` — SQLite path (CLI and web default to `./pasteproof.db` at the repo root; set `:memory:` for an ephemeral in-memory DB)
 - `PASTEPROOF_KEY` — 32-byte hex or base64 key for AES-256-GCM encryption at rest (unset = plaintext)
 - `PORT` — web server port (default 4173)
 
